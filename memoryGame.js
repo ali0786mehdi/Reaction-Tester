@@ -45,15 +45,12 @@ function loadMemoryLevel() {
     const totalTiles = memoryState.gridSize * memoryState.gridSize;
     
     // Scale Difficulty: Add more tiles to memorize as level goes up
-    const numTilesToMemorize = memoryState.level + 2; 
-    
-    // Pick random tiles to be active
+    const numTilesToMemorize = Math.min(memoryState.level + 2, totalTiles);
+    const availableTiles = Array.from({ length: totalTiles }, (_, index) => index);
     memoryState.activeTiles = [];
-    while (memoryState.activeTiles.length < numTilesToMemorize) {
-        let randomTile = Math.floor(Math.random() * totalTiles);
-        if (!memoryState.activeTiles.includes(randomTile)) {
-            memoryState.activeTiles.push(randomTile);
-        }
+    for (let i = 0; i < numTilesToMemorize; i++) {
+        const pick = Math.floor(Math.random() * availableTiles.length);
+        memoryState.activeTiles.push(availableTiles.splice(pick, 1)[0]);
     }
 
     renderMemoryGrid(totalTiles);
