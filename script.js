@@ -42,15 +42,20 @@ const state = {
     timeoutId: null
 };
 
-if (elements.overlay) elements.overlay.addEventListener('click', handleOverlayClick);
-if (elements.playArea) elements.playArea.addEventListener('mousedown', handleEarlyClick);
-if (elements.target) elements.target.addEventListener('mousedown', handleTargetClick);
+if (elements.overlay) {
+    elements.overlay.addEventListener('pointerdown', e => {
+        if (e.isPrimary && e.button === 0) handleOverlayClick(e);
+    });
+    elements.overlay.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (!e.repeat) handleOverlayClick(e);
+        }
+    });
+}
+if (elements.playArea) elements.playArea.addEventListener('pointerdown', handleEarlyClick);
+if (elements.target) elements.target.addEventListener('pointerdown', handleTargetClick);
 
-document.addEventListener('touchstart', (e) => {
-    if (e.target === elements.target || e.target === elements.overlay) {
-        e.preventDefault(); 
-    }
-}, { passive: false });
 
 function handleOverlayClick(e) {
     e.stopPropagation(); 
@@ -74,6 +79,7 @@ function startRound() {
 
 function spawnTarget() {
     state.status = 'ready';
+    elements.target.classList.remove('hidden');
     const maxX = elements.playArea.clientWidth - elements.target.clientWidth;
     const maxY = elements.playArea.clientHeight - elements.target.clientHeight;
     
@@ -82,11 +88,11 @@ function spawnTarget() {
 
     elements.target.style.left = `${randomX}px`;
     elements.target.style.top = `${randomY}px`;
-    elements.target.classList.remove('hidden');
     state.startTime = performance.now();
 }
 
 function handleTargetClick(e) {
+    if (!e.isPrimary || e.button !== 0) return;
     e.stopPropagation(); 
     if (state.status !== 'ready') return;
 
@@ -107,7 +113,8 @@ function handleTargetClick(e) {
     }
 }
 
-function handleEarlyClick() {
+function handleEarlyClick(e) {
+    if (!e.isPrimary || e.button !== 0) return;
     if (state.status === 'waiting') {
         clearTimeout(state.timeoutId);
         showOverlay("Too Soon!", "You clicked before the target appeared.");
@@ -131,7 +138,35 @@ function updateDashboardStats() {
     elements.bestTimeDisplay.innerText = `${best.toFixed(3)}s`;
 }
 
+function renderRoundResults() {
+    const times = state.reactionTimes;
+    const best = Math.min(...times);
+    const worst = Math.max(...times);
+    const mean = times.reduce((sum, t) => sum + t, 0) / times.length;
+    const scale = worst || 1;
+    const list = document.getElementById('round-bars');
+    list.replaceChildren();
+    list.style.setProperty('--average', `${100 * mean / scale}%`);
+    for (const [i, time] of times.entries()) {
+        const row = document.createElement('li');
+        const track = document.createElement('span');
+        const bar = document.createElement('span');
+        const rank = best === worst ? 'Tied' : time === best ? 'Best' : time === worst ? 'Worst' : '';
+        bar.className = 'round-bar ' + rank.toLowerCase();
+        bar.style.width = `${100 * time / scale}%`;
+        track.className = 'round-track';
+        track.append(bar);
+        const label = document.createElement('span');
+        label.textContent = `${time.toFixed(3)}s ${rank}`.trim();
+        row.append(`Round ${i + 1}`, track, label);
+        list.append(row);
+    }
+    document.getElementById('results-summary').textContent = `Dotted line: average ${mean.toFixed(3)}s`;
+    document.getElementById('reaction-results').hidden = false;
+}
+
 function endGame() {
+    renderRoundResults();
     state.status = 'finished';
     const finalAvg = elements.avgTimeDisplay.innerText;
     showOverlay("Test Complete", `Your average time was ${finalAvg}. Click to play again.`);
@@ -139,6 +174,7 @@ function endGame() {
 
 function resetGameStatsIfNeeded() {
     if (state.status === 'finished') {
+        document.getElementById('reaction-results').hidden = true;
         state.currentRound = 0;
         state.reactionTimes = [];
         elements.avgTimeDisplay.innerText = "0.000s";

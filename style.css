@@ -457,3 +457,11 @@ h1 {
     50% { transform: translateX(5px); }
     75% { transform: translateX(-5px); }
 }
+
+#round-bars { list-style: none; padding: 0; }
+#round-bars li { display: grid; grid-template-columns: auto minmax(0, 1fr) 7rem; gap: .6rem; align-items: center; }
+.round-track { position: relative; display: block; padding-block: .35rem; }
+.round-track::after { content: ""; position: absolute; inset-block: 0; left: var(--average); border-left: 2px dotted currentColor; }
+.round-bar { display: block; height: .85rem; background: var(--accent-color); }
+.round-bar.best { background: #1caa72; }
+.round-bar.worst { background: #e05050; }
