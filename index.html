@@ -46,11 +46,16 @@
                         </div>
                         <div id="play-area" class="play-area">
                             <div id="target" class="target hidden"></div>
-                            <div id="message-overlay" class="overlay">
+                            <div id="message-overlay" class="overlay" role="button" tabindex="0">
                                 <h2 id="main-message">Click to Start</h2>
                                 <p id="sub-message">Wait for the target to appear.</p>
                             </div>
                         </div>
+                        <section id="reaction-results" hidden aria-label="Round-by-round results">
+                            <h2>Round times</h2>
+                            <p id="results-summary"></p>
+                            <ol id="round-bars"></ol>
+                        </section>
                     </main>
                 </div>
             </div>
