@@ -2,6 +2,7 @@
 // --- VIEW ROUTER ---
 // ==========================================
 function switchGame(gameName) {
+    if (gameName !== 'reaction') cancelHiddenRound();
     document.querySelectorAll('.game-view').forEach(view => {
         view.classList.remove('active');
         view.classList.add('hidden');
@@ -56,6 +57,19 @@ if (elements.overlay) {
 if (elements.playArea) elements.playArea.addEventListener('pointerdown', handleEarlyClick);
 if (elements.target) elements.target.addEventListener('pointerdown', handleTargetClick);
 
+
+// Time spent in a different view should never become a reaction score.
+function cancelHiddenRound() {
+    if (state.status !== 'waiting' && state.status !== 'ready') return;
+    clearTimeout(state.timeoutId);
+    elements.target.classList.add('hidden');
+    state.status = 'start';
+    showOverlay('Round interrupted', 'Click to retry this round');
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelHiddenRound();
+});
 
 function handleOverlayClick(e) {
     e.stopPropagation(); 
